@@ -2,6 +2,7 @@ package oss_locks
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	oss_storage "github.com/storage-lock/go-oss-storage"
@@ -40,6 +41,9 @@ func NewOSSLockByEndpoint(ctx context.Context, config *EndpointConfig, lockId st
 
 // GetOSSLockFactoryByEndpoint 获取基于端点的锁工厂（单例模式）
 func GetOSSLockFactoryByEndpoint(ctx context.Context, config *EndpointConfig) (*storage_lock_factory.StorageLockFactory[*oss.Bucket], error) {
+	if config == nil {
+		return nil, fmt.Errorf("config can not nil")
+	}
 	cacheKey := config.Endpoint + "/" + config.BucketName
 
 	return ossEndpointBeanFactory.GetOrInit(ctx, cacheKey, func(ctx context.Context) (*storage_lock_factory.StorageLockFactory[*oss.Bucket], error) {

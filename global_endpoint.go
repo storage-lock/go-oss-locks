@@ -19,6 +19,16 @@ type EndpointConfig struct {
 
 var ossEndpointBeanFactory = storage_lock_factory.NewStorageLockFactoryBeanFactory[string, *oss.Bucket]()
 
+// NewOSSLockByEndpointWithOptions 从端点参数和锁选项创建分布式锁。
+// options 可为 nil（等价于 CreateLock 的默认选项）。
+func NewOSSLockByEndpointWithOptions(ctx context.Context, config *EndpointConfig, options *storage_lock.StorageLockOptions) (*storage_lock.StorageLock, error) {
+	factory, err := GetOSSLockFactoryByEndpoint(ctx, config)
+	if err != nil {
+		return nil, err
+	}
+	return factory.CreateLockWithOptions(options)
+}
+
 // NewOSSLockByEndpoint 从端点参数创建分布式锁
 func NewOSSLockByEndpoint(ctx context.Context, config *EndpointConfig, lockId string) (*storage_lock.StorageLock, error) {
 	factory, err := GetOSSLockFactoryByEndpoint(ctx, config)
@@ -37,7 +47,7 @@ func GetOSSLockFactoryByEndpoint(ctx context.Context, config *EndpointConfig) (*
 		options := oss_storage.NewOSSStorageOptions().
 			SetConnectionManager(cm).
 			SetBucketName(config.BucketName).
-			SetTimeProvider(&oss_storage.LocalTimeProvider{})
+			SetTimeProvider(currentTimeProvider())
 		// newOSSStorage 定义在 global_client.go，双入口共用以便单测统一注入
 		storage, err := newOSSStorage(ctx, options)
 		if err != nil {
